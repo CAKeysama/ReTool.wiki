@@ -1,64 +1,96 @@
 # Testes
 
-Há três suítes, todas com Jest + ts-jest. Os comandos rodam dentro de `retool/`.
+Há três suítes. Os comandos rodam dentro de `retool/`.
 
 | Comando | O que testa | Precisa de |
 | --- | --- | --- |
-| `npm test` | Domínio, casos de uso e repositórios, com um **Firestore em memória** | Só Node.js |
+| `npm test` | Domínio, casos de uso e repositórios, com um **Firestore em memória** (Jest) | Só Node.js |
 | `npm run test:coverage` | O mesmo, com relatório de cobertura em `coverage/` | Só Node.js |
-| `npm run test:rules` | `firestore.rules` e as consultas do Histórico de Ações no **emulador do Firestore** | Java 11+ |
-| `npm run test:funcoes` | A Cloud Function `redefinirSenhaTemporaria` nos emuladores de Auth, Firestore e Functions | Java 11+ |
+| `npm run test:rules` | `firestore.rules`, `storage.rules` e as consultas do Histórico de Ações nos **emuladores** (Jest) | Java 11+ |
+| `npm run test:e2e` | Fluxos no navegador contra o app e os emuladores (Playwright, Chromium) | Java 11+ e o navegador do Playwright |
 
-Números em setembro de 2026:
+Números em outubro de 2026 (versão 2.10.1):
 
-- `npm test`: 21 suítes e 185 testes;
-- `npm run test:rules`: 176 testes;
-- `npm run test:funcoes`: 7 testes;
-- cobertura, medida sobre `src/domain`, `src/application` e `src/data`: cerca de 85% das instruções e 87% das linhas.
+- `npm test`: 30 suítes e 304 testes;
+- `npm run test:rules`: 3 suítes e 203 testes (2 suítes e 181 testes no [modo sem Storage](#banco-fallback-sem-cloud-storage));
+- `npm run test:e2e`: 11 testes (10 no modo sem Storage).
 
-## `npm test` — testes unitários e de integração
+## `npm test` — unidade e integração
 
-Configuração: `jest.config.cjs`. Ignora `src/tests/rules/`, `src/tests/funcoes/` e `functions/`.
+Configuração: `jest.config.cjs`. Ignora `src/tests/rules/`.
 
 | Pasta | Conteúdo |
 | --- | --- |
-| `src/tests/domain/` | Matriz de permissões, situação da conta e Convidado, sanitização e categorias da auditoria, solicitações de cargo, senha temporária, propagação de imagens, máquina de estados de reutilização |
-| `src/tests/application/` | Fluxos de acesso completos (cadastro, aprovação, cargo, criação com senha temporária, troca de senha) e importação em lote |
-| `src/tests/data/` | Repositórios, paginação e filtros do histórico, **cobertura dos índices** do Firestore, Storage e tradução de erros das funções |
-| `src/tests/utils/` | Validação de arquivos |
+| `src/tests/domain/` | Matriz de permissões, situação da conta e Convidado, auditoria, solicitações de cargo, senha temporária, propagação da imagem do dispositivo, máquina de estados de reutilização |
+| `src/tests/application/` | Fluxos de acesso completos e importação em lote |
+| `src/tests/data/` | Repositórios, paginação e filtros do histórico, **cobertura dos índices** do Firestore e Storage |
+| `src/tests/utils/` | Validação de arquivos e leitura de valores em reais (`lerValorMonetario`) |
 | `src/tests/mocks/firebaseMock.ts` | Firestore em memória: `where`, `orderBy`, `limit`, `startAfter`, contagem e lotes atômicos |
 
 Para usar o mock, importe `../../mocks/firebaseMock` (caminho relativo) **antes** do código testado e chame `resetMockDb()` no `beforeEach`.
 
-## `npm run test:rules` e `npm run test:funcoes` — emuladores
+## `npm run test:rules` e `npm run test:e2e` — emuladores
 
 Os dois comandos usam `scripts/emuladores.mjs`, que:
 
-- compila as Cloud Functions, quando necessário;
+- detecta o banco em uso (ver [Banco fallback](#banco-fallback-sem-cloud-storage));
 - sobe os emuladores com `firebase emulators:exec` no projeto `demo-retool`;
-- roda o Jest com `jest.rules.config.cjs`, em série;
+- roda o Jest (`jest.rules.config.cjs`, em série) ou o Playwright (`playwright.config.ts`);
 - no Windows, encerra o processo Java do emulador que sobrar.
 
 | Arquivo | O que cobre |
 | --- | --- |
-| `src/tests/rules/firestore.rules.test.ts` | Autocadastro, aprovação, alteração de cargo, senha temporária, auditoria e operações administrativas, inclusive tentativas diretas pela API |
-| `src/tests/rules/historicoAuditoria.consultas.test.ts` | **As 112 combinações de filtros** do Histórico de Ações: resultado, ordem, paginação e total, registros legados e bloqueio para não-administradores |
-| `src/tests/funcoes/redefinirSenhaTemporaria.test.ts` | Senha antiga invalidada, troca obrigatória, auditoria sem a senha e recusas (sem sessão, não-admin, própria conta, pendente, inexistente) |
+| `src/tests/rules/firestore.rules.test.ts` | Autocadastro, aprovação, cargo, senha temporária, auditoria, operações administrativas e reutilizações (criação pela Engenharia, Hard Saving), inclusive tentativas diretas pela API |
+| `src/tests/rules/storage.rules.test.ts` | Envio, leitura e exclusão de imagens e PDFs por cargo |
+| `src/tests/rules/historicoAuditoria.consultas.test.ts` | **As 112 combinações de filtros** do Histórico de Ações: resultado, ordem, paginação e total |
+| `e2e/acesso.spec.ts` | Login, autocadastro e aprovação, senha temporária, bloqueio, "Esqueci minha senha", histórico de ações |
+| `e2e/dispositivos.spec.ts` | Cadastro e busca de dispositivo, importação de planilha |
+| `e2e/imagens.spec.ts` | Upload real de imagens e propagação da imagem do dispositivo pelo Nº dispositivo |
+
+Para rodar o E2E pela primeira vez numa máquina, instale o navegador: `npx playwright install chromium`.
 
 > O **emulador não exige índices compostos**, só a nuvem exige. Por isso a cobertura dos índices é verificada por `src/tests/data/repositories/FirestoreAuditLogRepository.indices.test.ts`, dentro do `npm test`.
+
+## Banco fallback sem Cloud Storage
+
+O projeto de fallback (`retool2-ef7be`) está no plano **Spark**, que não tem Cloud Storage. Quando ele é o banco em uso, testar upload de imagens não protege nada, então `scripts/emuladores.mjs` entra no **modo sem Storage**:
+
+- sobe só o emulador do Firestore para as regras;
+- pula `storage.rules.test.ts` e `e2e/imagens.spec.ts`;
+- avisa no terminal e, no GitHub Actions, no log e no resumo da execução.
+
+Como o banco em uso é detectado:
+
+| Onde | Fonte |
+| --- | --- |
+| Na sua máquina | `VITE_USE_FALLBACK_DB=true` no `.env` |
+| No GitHub Actions | Variável do repositório `VITE_USE_FALLBACK_DB` (*Settings → Secrets and variables → Actions → Variables*). Sem ela, o CI assume `true`, porque a produção usa o fallback hoje |
+
+Para forçar os testes completos uma vez, rode com a variável de ambiente: `VITE_USE_FALLBACK_DB=false npm run test:e2e`. Ao migrar a produção para o banco principal, crie a variável do repositório com `false`.
+
+## CI (GitHub Actions)
+
+`.github/workflows/ci.yml` roda em todo pull request e em todo push na `main`, só com emuladores: nenhum segredo, nenhum acesso ao banco real e nenhum deploy.
+
+| Job | Passos |
+| --- | --- |
+| `qualidade` | `npm ci`, `npm run typecheck`, `npm run lint`, `npm test`, `npm run build` |
+| `regras` | `npm run test:rules` |
+| `e2e` | `npm run test:e2e`. Se falhar, publica o relatório do Playwright (com *trace*) como artefato por 7 dias |
+
+A `main` exige os três jobs aprovados para aceitar o merge de um PR.
 
 ## Outras verificações
 
 ```bash
-npx tsc --noEmit -p .              # checagem de tipos do app
-npm --prefix functions run build   # checagem e compilação das funções
-npm run build                      # build de produção
-npm run lint                       # ESLint (ver limitação abaixo)
+npm run typecheck   # tipos do app e dos testes E2E
+npm run lint        # ESLint
+npm run build       # build de produção
 ```
 
 ## Limitações
 
-- Não há testes de componentes React (não há biblioteca de testes de interface instalada). As telas são validadas manualmente, de preferência contra os emuladores.
-- O `npm run lint` cobre apenas arquivos `.js`/`.jsx` e hoje termina com erros antigos em `scripts/` e `coverage/`. Ver [Solução de Problemas](Solução-de-Problemas#npm-run-lint-termina-com-erros).
+- Não há testes de componentes React: as telas são validadas pelo E2E e manualmente, de preferência contra os emuladores.
+- O ESLint cobre só arquivos `.js`/`.jsx`; os `.ts`/`.tsx` do app passam pelo `typecheck`.
 
-Problemas comuns ao rodar os testes nos emuladores estão em [Solução de Problemas](Solução-de-Problemas).
+Problemas comuns ao rodar os testes estão em [Solução de Problemas](Solução-de-Problemas).

@@ -8,7 +8,7 @@ Objetivos do projeto, conforme a tela Sobre:
 - registrar a utilização de cada peça e sua aplicação;
 - apoiar a padronização dos dados com evolução contínua, orientada pelas áreas técnicas (TI e Ferramentaria).
 
-> **Estado desta documentação:** descreve o código da branch `feat/administracao-acessos-auditoria` (setembro de 2026). Até essa branch ser integrada à `main`, a Administração, o cadastro como Convidado, as senhas temporárias, a Cloud Function e os índices do histórico existem apenas nela.
+> **Estado desta documentação:** descreve a versão **2.10.1** (outubro de 2026), na `main`. A versão aparece no canto inferior esquerdo de todas as telas.
 
 ## Principais funcionalidades
 
@@ -38,7 +38,7 @@ Objetivos do projeto, conforme a tela Sobre:
 5. [Fluxos de Acesso](Fluxos-de-Acesso) — cadastro, aprovação, cargo e senhas
 6. [Notificações](Notificações)
 7. [Logs e Auditoria](Logs-e-Auditoria) — o que é registrado e a tela de Histórico de Ações
-8. [Firebase e Firestore](Firebase-e-Firestore) — projetos, coleções, regras, índices e Cloud Functions
+8. [Firebase e Firestore](Firebase-e-Firestore) — projetos, coleções, regras, índices e emuladores
 9. [Segurança](Segurança)
 10. [Testes](Testes)
 11. [Build e Deploy](Build-e-Deploy)

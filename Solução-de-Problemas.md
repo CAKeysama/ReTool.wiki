@@ -7,7 +7,7 @@ Problemas já encontrados no projeto e como resolver. Os comandos rodam dentro d
 ### Comandos do npm falham com "Cannot find module" ou "vite não é reconhecido"
 
 - **Causa:** as dependências não foram instaladas.
-- **Correção:** `npm install` em `retool/`. Para as Cloud Functions, `npm --prefix functions install`; os scripts de emulador fazem isso sozinhos.
+- **Correção:** `npm install` em `retool/` (no CI, `npm ci`).
 
 ### Tela em branco com erro do Firebase no console (ex.: `auth/invalid-api-key`)
 
@@ -32,11 +32,6 @@ Problemas já encontrados no projeto e como resolver. Os comandos rodam dentro d
 
 - **Causa:** o comando foi digitado com `--account <email>`, com os sinais `< >`.
 - **Correção:** escreva o e-mail sem os sinais: `--account seu-email@exemplo.com`.
-
-### Deploy das Functions falha pedindo o plano Blaze
-
-- **Causa:** Cloud Functions exigem o plano pago do Firebase.
-- **Correção:** faça o upgrade do projeto ou publique sem `functions`. Só a geração de nova senha temporária fica indisponível: a tela mostra *"Serviço de redefinição de senha indisponível"*.
 
 ## Histórico de Ações
 
@@ -76,10 +71,11 @@ Problemas já encontrados no projeto e como resolver. Os comandos rodam dentro d
 - **Causa:** a conta está bloqueada ou o cadastro foi rejeitado.
 - **Correção:** a Administração desbloqueia a conta na aba **Usuários**. Um cadastro rejeitado só é reavaliado se a Administração excluir o perfil: no próximo login, a pessoa volta como Convidado pendente.
 
-### Não aparece "Esqueci minha senha" no login
+### Esqueci a senha
 
-- O sistema **não tem** recuperação de senha por e-mail.
-- A Administração gera uma **nova senha temporária** pelo botão 🔑 em **Administração → Usuários**. Isso exige as Cloud Functions publicadas.
+- **"Esqueci minha senha"**, na tela de login, envia o e-mail de redefinição do Firebase Authentication. A tela confirma o envio mesmo que o e-mail não tenha conta, para não revelar quem está cadastrado.
+- A Administração também envia esse e-mail pelo botão de chave em **Administração → Usuários**.
+- Se o e-mail não chegar, confira a caixa de spam.
 
 ## Emuladores e testes
 
@@ -89,30 +85,28 @@ Problemas já encontrados no projeto e como resolver. Os comandos rodam dentro d
 - **Como identificar:**
   - Windows: `netstat -ano | findstr :8181`;
   - Linux/macOS: `lsof -i :8181`.
-- **Correção:** os scripts `npm run test:rules`, `test:funcoes` e `emuladores` já encerram o Java que eles mesmos iniciaram. Se o processo for de outra origem, feche-o ou troque a porta em `firebase.json` e em `src/data/datasources/firebase.ts`.
+- **Correção:** os scripts `npm run test:rules`, `test:e2e` e `emuladores` já encerram o Java que eles mesmos iniciaram. Se o processo for de outra origem, feche-o ou troque a porta em `firebase.json` e em `src/data/datasources/firebase.ts`.
 
 ### "Could not spawn `java -version`" ou emulador do Firestore não inicia
 
 - **Causa:** Java não instalado.
 - **Correção:** instale um JDK 11 ou superior e verifique com `java -version`.
 
-### Functions no emulador: "User code failed to load. Cannot determine backend specification. Timeout after 10000"
-
-- **Causa:** a descoberta das funções demora mais que 10 s enquanto os outros emuladores sobem, principalmente em pastas sincronizadas como OneDrive.
-- **Correção:** use `npm run emuladores` ou `npm run test:funcoes`, que definem `FUNCTIONS_DISCOVERY_TIMEOUT=60`. Rodando o `firebase` diretamente, defina essa variável antes.
-
 ### Testes de regras falham com `ECONNREFUSED 127.0.0.1:8181`
 
 - **Causa:** o Jest foi executado sem os emuladores, por exemplo `npx jest src/tests/rules`.
-- **Correção:** use `npm run test:rules` ou `npm run test:funcoes`, que sobem os emuladores antes.
+- **Correção:** use `npm run test:rules` ou `npm run test:e2e`, que sobem os emuladores antes.
 
-### `npm run lint` termina com erros
+### O CI pulou o teste de imagens ou as regras do Storage
 
-- **Causa:** erros antigos em arquivos fora do app:
-  - `coverage/lcov-report/`, relatório gerado;
-  - `scripts/criarFormularioBugReTool.js`, script do Google Apps Script com os globais `FormApp` e `Logger`;
-  - `scripts/criarIssuesGitHub.js`, que usa `process`.
-- **Observação:** a configuração do ESLint cobre apenas `.js`/`.jsx`, então os arquivos `.ts`/`.tsx` do app não são analisados. Esses erros não afetam o build.
+- **Causa:** o banco em uso é o de fallback (plano Spark, sem Cloud Storage), então esses testes não se aplicam. O log e o resumo da execução mostram o aviso "Banco fallback em uso".
+- **Correção:** nenhuma, se a produção usa mesmo o fallback. Ao migrar para o banco principal, crie a variável do repositório `VITE_USE_FALLBACK_DB` com `false`. Ver [Testes → Banco fallback](Testes#banco-fallback-sem-cloud-storage).
+
+### O E2E passa na minha máquina e falha no CI
+
+- **Causa comum:** o CI é mais lento, e um teste que lê a tela uma vez só pega a página antes de os dados chegarem.
+- **Como investigar:** baixe o relatório do Playwright da execução, que inclui o *trace* com a tela de cada passo: `gh run download <id-da-execução> -n playwright-report`. Abra o *trace* em [trace.playwright.dev](https://trace.playwright.dev).
+- **Correção:** faça o teste esperar o estado esperado (`expect(...).toBeVisible()` ou `expect.poll`) em vez de ler uma única vez.
 
 ### Avisos no `npm run build`
 

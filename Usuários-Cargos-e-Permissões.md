@@ -63,6 +63,7 @@ flowchart TD
 | Editar (`canEditar`) | ✅ | ✅ | ❌ | ❌ | ❌ |
 | Excluir (`canExcluir`) | ✅ | ❌ | ❌ | ❌ | ❌ |
 | Aprovar reutilizações (`canAprovar`) | ✅ | ✅ | ❌ | ❌ | ❌ |
+| Definir o Hard Saving de uma reutilização | ✅ | ✅ | ❌ | ❌ | ❌ |
 | Solicitar reutilização (`canSolicitar`) | ✅ | ✅ | ✅ | ❌ | ❌ |
 | Gerir usuários (`canGerenciarUsuarios`) | ✅ | ❌ | ❌ | ❌ | ❌ |
 | Ver auditoria (`canVerLogs`) | ✅ | ❌ | ❌ | ❌ | ❌ |
@@ -75,7 +76,7 @@ A matriz dos quatro cargos é a oficial do projeto (imagem institucional *"Retoo
 Uma conta é da Administração quando `perfil == 'admin'` **e** a conta é operacional:
 
 - na interface, `isAdministrador()` e `canGerenciarUsuarios`/`canVerLogs`;
-- no servidor, `isAdmin()` em `firestore.rules` e a mesma checagem na Cloud Function.
+- no servidor, `isAdmin()` em `firestore.rules`.
 
 Não existe administrador com credenciais fixas no código.
 
@@ -86,7 +87,7 @@ Não existe administrador com credenciais fixas no código.
 | Rotas | `ProtectedLayout` (situação da conta) e `RoleRoute` (`/categorias` para Administração e Projetista; `/administracao` para Administração) em `src/App.tsx` |
 | Interface | `usePermissions()` esconde botões, menus e abas |
 | Contextos e casos de uso | Checam de novo antes de gravar (ex.: `exigirAdministracao`, `ErroPermissao`) |
-| **Servidor** | `firestore.rules`, `storage.rules` e a Cloud Function. É a **garantia real**; a interface apenas esconde |
+| **Servidor** | `firestore.rules` e `storage.rules`. É a **garantia real**; a interface apenas esconde |
 
 Detalhes em [Segurança](Segurança).
 
@@ -108,7 +109,7 @@ Detalhes em [Segurança](Segurança).
 
 Como não há administrador fixo, a primeira conta é promovida **uma única vez**, manualmente:
 
-1. Na tela de login, use **Cadastre-se aqui** com um e-mail seu e uma senha forte. A conta entra como *Convidado*.
+1. Na tela de login, use **"Cadastre-se"** com um e-mail seu e uma senha forte. A conta entra como *Convidado*.
 2. No [Firebase Console](https://console.firebase.google.com), abra o projeto **que o `.env` faz o app usar** (ver [Configuração do Ambiente](Configuração-do-Ambiente#projetos-firebase)), vá em **Firestore Database → `users`** e edite o documento com o seu e-mail:
    ```json
    { "perfil": "admin", "ativo": true, "statusAprovacao": "aprovado" }

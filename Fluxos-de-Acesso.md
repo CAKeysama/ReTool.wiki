@@ -110,21 +110,17 @@ A tabela da aba tem busca por nome ou e-mail e filtro por situação.
 5. A senha aparece **uma única vez** para a administradora, com botão *Copiar*. Ela é descartada ao clicar em *Concluir* ou ao sair da tela e nunca vai para URL, armazenamento do navegador, Firestore ou logs.
 6. Log `criacao_usuario`, sem a senha.
 
-## 5. Nova senha temporária para uma conta existente
+## 5. Redefinição de senha
 
-Botão 🔑 na linha de uma conta aprovada (ativa ou bloqueada) na aba **Usuários**, útil quando alguém esquece a senha.
+A pessoa define a nova senha por um **link enviado por e-mail** pelo Firebase Authentication. Ninguém mais vê a senha, e nada é gravado no Firestore.
 
-- Executada pela Cloud Function `redefinirSenhaTemporaria` (`retool/functions/src/index.ts`, região `southamerica-east1`), porque o SDK do navegador não altera a senha de outra pessoa.
-- A função refaz a autorização **no servidor**: quem chama precisa ser Administração operacional. Ela não vale para a própria conta nem para cadastros pendentes ou rejeitados.
-- Passos no servidor:
-  1. marca `trocaSenhaObrigatoria: true`, o que já nega acesso aos dados;
-  2. gera a senha com o CSPRNG do Node;
-  3. aplica a senha no Firebase Auth;
-  4. **revoga as sessões abertas** da conta;
-  5. grava o log `redefinicao_senha`.
-  Se a troca falhar, a exigência anterior é restaurada e a falha é registrada.
-- A senha volta uma única vez, no mesmo cartão da criação de conta.
-- Requer o deploy das Functions (plano **Blaze**). Sem ele, a tela avisa que o serviço está indisponível.
+| Quem dispara | Como | Regras |
+| --- | --- | --- |
+| A própria pessoa | **"Esqueci minha senha"** na tela de login | A tela sempre confirma o envio, sem revelar se o e-mail tem conta. Sem sessão não há auditoria |
+| A Administração | Botão de chave na linha da conta, em **Administração → Usuários** | Não vale para a própria conta (use "Esqueci minha senha") nem para cadastros pendentes ou rejeitados. Gera o log `redefinicao_senha` |
+
+- Implementação: `enviarRedefinicaoSenha()` e `solicitarRedefinicaoSenha()` no `AuthContext`, com o envio em `FirebaseContasService` (`src/data/services/`).
+- Até 11/10/2026, a Administração gerava uma nova senha temporária por uma Cloud Function. Ela foi removida porque exigia o plano pago (Blaze).
 
 ## 6. Troca obrigatória de senha no primeiro acesso
 

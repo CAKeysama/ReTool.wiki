@@ -8,7 +8,7 @@ Definidos em `src/domain/entities/notificacao.ts`.
 
 | Tipo | Quando é criada | Destinatário | Ao clicar |
 | --- | --- | --- | --- |
-| `reutilizacao_nova` | Reutilização enviada ao Projetista (1º filtro), similar encontrado ou pedido de dispositivo novo | Administração e Projetistas ativos, exceto quem executou | Abre `/reutilizacoes` com o registro destacado |
+| `reutilizacao_nova` | Solicitação criada pela Engenharia (vai direto ao 1º filtro), rascunho antigo enviado, similar encontrado ou pedido de dispositivo novo | Administração e Projetistas ativos, exceto quem executou | Abre `/reutilizacoes` com o registro destacado |
 | `reutilizacao_decidida` | Aprovada, não aprovada (com motivo), similar encontrado ou liberada para fabricação | Solicitante da reutilização, se não for quem executou | Abre `/reutilizacoes` com o registro destacado |
 | `conta_nova` | Novo cadastro público (Convidado pendente) | Cada administrador ativo | Abre *Administração → Cadastros pendentes* com o cadastro destacado |
 | `conta_decidida` | Cadastro aprovado ou recusado | O próprio usuário | Marca como lida |

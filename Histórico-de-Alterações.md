@@ -18,5 +18,9 @@ Marcos relevantes, com base no histórico do Git. Datas no formato dia/mês/ano 
 | 20/09 | **Máquina de estados** da reutilização com filas por perfil, abas Fila do Projetista, Fila da Engenharia e Histórico Geral, e **auditoria completa** das mutações |
 | 22/09 – 23/09 | Remoção do estado "Em andamento - OS", nova tabela de histórico de reutilizações, **propagação automática de imagens** por número da peça e ajustes visuais |
 | 29/09 | **Administração**: cadastro público como Convidado com aprovação, solicitações de alteração de cargo, conta com senha temporária e troca obrigatória, tela de Histórico de Ações com paginação e filtros; Cloud Function de nova senha temporária; remoção de um administrador fixo; correção dos índices e das consultas do histórico. Branch `feat/administracao-acessos-auditoria` |
+| 04/10 – 06/10 | Importação pela chave **Código + Dispositivo**, verificação e limpeza de **duplicados**, listas paginadas, catálogo de busca e Reutilizações consultadas no servidor |
+| 11/10 | **"Esqueci minha senha"** por e-mail no lugar da Cloud Function (projeto no plano gratuito) e **CI no GitHub Actions** (qualidade, regras e E2E com Playwright) |
+| 20/10 | **Versão visível** em todas as telas (2.7.1). Filtros de Família e Produto. Regras do Storage corrigidas, exclusão que preserva imagens em uso e propagação em transações (2.8.0) |
+| 27/10 | Solicitação da Engenharia **direto ao 1º filtro** (2.9.0). **Imagem do dispositivo compartilhada pelo Nº dispositivo** e imagem da peça um a um; **Hard Saving** definido por Projetista e Administração (2.10.0). Revisão de textos e consistência no padrão Apple; CI detecta o banco fallback (2.10.1) |
 
 Detalhes de cada mudança: `git log` no repositório.

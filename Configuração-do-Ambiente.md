@@ -6,7 +6,7 @@ Todos os comandos abaixo rodam dentro da pasta `retool/`, salvo indicação.
 
 | Ferramenta | Versão | Para quê |
 | --- | --- | --- |
-| Node.js | 22 (é o `engines` das Cloud Functions; o projeto foi validado com 22.17) | App, testes e funções |
+| Node.js | 22 (a versão usada no CI) | App e testes |
 | npm | o que acompanha o Node.js | Dependências |
 | Git | qualquer recente | Código |
 | Java (JDK) | 11 ou superior | Somente para os emuladores do Firebase (testes de regras e funções, desenvolvimento offline) |
@@ -20,12 +20,6 @@ O Firebase CLI não precisa ser instalado globalmente: ele é dependência de de
 git clone https://github.com/CAKeysama/ReTool.git
 cd ReTool/retool
 npm install
-```
-
-As dependências das Cloud Functions ficam em `retool/functions/`. O script dos emuladores instala essas dependências sozinho quando necessário; para instalar manualmente:
-
-```bash
-npm --prefix functions install
 ```
 
 ## Variáveis de ambiente
@@ -84,7 +78,7 @@ O Vite abre em `http://localhost:5173`. O app usa o projeto definido no `.env`, 
 Use dois terminais:
 
 ```bash
-# terminal 1 — sobe Auth, Firestore, Functions e Storage locais (compila as funções antes)
+# terminal 1 — sobe Auth, Firestore e Storage locais
 npm run emuladores
 ```
 
@@ -106,7 +100,6 @@ npm run dev:emuladores
 | --- | --- |
 | Authentication | 9099 |
 | Firestore | 8181 |
-| Functions | 5001 |
 | Storage | 9199 |
 | Hub | 4400 |
 

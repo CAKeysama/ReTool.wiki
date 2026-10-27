@@ -2,13 +2,15 @@
 
 Telas e regras de negócio da área industrial. As permissões citadas vêm da matriz em [Usuários, Cargos e Permissões](Usuários-Cargos-e-Permissões). Todas as operações de escrita geram registro em [Logs e Auditoria](Logs-e-Auditoria).
 
+Os nomes entre aspas e em negrito são os textos exatos da interface.
+
 ## Home (`/`)
 
 - Busca rápida com sugestões enquanto se digita. `Enter` abre o dispositivo selecionado ou a lista filtrada (`/dispositivos?q=...`).
-- Cartões com o total de dispositivos (`D`), de reutilizações (`U`) e, para quem cadastra ou edita, de categorias (`C`).
-- Botão de novo dispositivo, para quem pode cadastrar.
-- Botão **"Encontrou algum bug?"**, que abre o formulário de reporte de bugs (Google Forms). Ver [Guia do Desenvolvedor → Scripts](Guia-do-Desenvolvedor#scripts-auxiliares).
-- Link para a tela **Sobre** (`/sobre`): objetivo, equipe, orientador, instituição e empresa parceira.
+- **"Novo dispositivo"**, para quem pode cadastrar.
+- Cartões com o total de Nº dispositivo únicos (`D`), de reutilizações (`U`) e, para quem cadastra ou edita, de categorias (`C`).
+- Botão flutuante de reporte de bugs, que abre o formulário no Google Forms. Ver [Guia do Desenvolvedor → Scripts](Guia-do-Desenvolvedor#scripts-auxiliares).
+- **"Sobre o projeto"** abre a tela **Sobre** (`/sobre`): objetivo, equipe, orientador, instituição e empresa parceira.
 
 ## Dispositivos (`/dispositivos`)
 
@@ -17,63 +19,73 @@ Telas e regras de negócio da área industrial. As permissões citadas vêm da m
 - **Busca** por nome, código, descrição, família, produto, categoria e palavras-chave. Ignora acentos e maiúsculas e trata vírgula como ponto.
 - **Filtros:**
   - **Categoria**, pelo campo `categoriaId`;
-  - **Processo Industrial** (Shotblaster, Coping, Sawing, Drilling). Não é um campo próprio: busca o termo em nome, descrição e palavras-chave.
-- **Paginação:** 5, 10 ou 15 itens por página, ou todos.
-- **Importar** planilha (quem pode cadastrar) e **Ações em Massa** (quem pode excluir): excluir ou desativar vários dispositivos, com barra de progresso.
+  - **Família** e **Produto**;
+  - **Processo industrial** (Shotblaster, Coping, Sawing, Drilling). Não é um campo próprio: busca o termo em nome, descrição e palavras-chave.
+- **Paginação:** 10, 25, 50 ou 100 itens por página.
+- **"Importar"** planilha: quem pode cadastrar.
+- **"Ações em massa"**: quem pode excluir. Exclui ou desativa vários dispositivos, com barra de progresso.
+- **"Duplicados"**: Administração. Remove registros repetidos da mesma combinação Código + Nº dispositivo.
 
 ### Cadastro e edição
 
-Formulário em modal (`DispositivoForm`), aberto pelo botão **+** (ou pela ação de editar). Restrito a quem pode cadastrar e editar (Administração e Projetista).
+Formulário em modal (`DispositivoForm`), aberto por **"Novo dispositivo"** (ou pela ação de editar). Restrito a quem pode cadastrar e editar (Administração e Projetista).
 
-| Campo | Campo no Firestore | Observação |
+| Campo na tela | Campo no Firestore | Observação |
 | --- | --- | --- |
-| Nº dispositivo | `nome` | |
-| Código da peça | `codigo` | Também é a chave da propagação de imagens |
+| Nº dispositivo | `nome` | Também é a chave da [propagação da imagem do dispositivo](#propagação-automática-da-imagem-do-dispositivo) |
+| Código da peça | `codigo` | |
 | Família do produto | `familiaId` | Pode ser criada no próprio formulário |
 | Produto | `produtoId` | Idem |
 | Categoria | `categoriaId` | Idem |
-| Peso do dispositivo | `peso` | Texto, em gramas |
+| Peso (g) | `peso` | Texto, em gramas |
 | Palavras-chave | `palavrasChave` | Lista; `Enter` ou vírgula adicionam |
 | Descrição da peça | `descricao` | |
-| Imagem da peça / do dispositivo | `imagemPeca` / `imagemDispositivo` | URL do arquivo no Storage |
-| Documentos PDF | `anexos` | Metadados dos arquivos no Storage |
+| Imagem da peça | `imagemPeca` | URL do arquivo no Storage; colocada um a um |
+| Imagem do dispositivo | `imagemDispositivo` | URL do arquivo no Storage; compartilhada pelo mesmo Nº dispositivo |
+| Documentos técnicos (PDF) | `anexos` | Metadados dos arquivos no Storage |
 
-Nenhum campo é obrigatório: o sistema aceita dados incompletos por design.
+A edição grava **só os campos alterados**, para não apagar o que outra pessoa mudou enquanto o formulário estava aberto.
 
 **Arquivos:** imagens JPG, PNG ou WEBP até 10 MB; PDFs até 25 MB. Os arquivos vão para `retool/dispositivos/{dispositivoId}/{categoria}/` no Storage (detalhes em [Firebase e Firestore](Firebase-e-Firestore#cloud-storage)).
 
-### Propagação automática de imagens
+### Propagação automática da imagem do dispositivo
 
-Uma imagem enviada para um dispositivo preenche as **células vazias** dos demais dispositivos com o **mesmo código da peça**. A comparação ignora maiúsculas e espaços nas pontas.
+A **imagem do dispositivo** enviada para um dispositivo aparece em todos os dispositivos com o **mesmo Nº dispositivo**, mesmo que o código da peça seja outro. Exemplo: uma foto enviada no MAT04670 aparece em todos os MAT04670.
 
-- Nunca substitui imagem existente e nunca altera dispositivos de outro código.
-- Na criação, um dispositivo novo com campos de imagem vazios **herda** a imagem que já exista na linha.
-- Limpar a imagem de um dispositivo não dispara nada.
-- Cada dispositivo alterado recebe um registro de auditoria, e um aviso informa quantos foram sincronizados.
-- Implementação: `calcularPropagacaoImagens()` em `src/domain/entities/dispositivo.ts` (lógica pura, com testes) e `propagarImagensPorCodigo()` em `src/context/ReToolContext.tsx`.
+A **imagem da peça não é propagada**: ela é colocada um a um.
+
+- **Mesmo Nº:** a comparação ignora maiúsculas, espaços nas pontas, espaços repetidos e caracteres invisíveis de planilha. "MAT04670" e " mat04670 " são o mesmo Nº; "MAT 04670" é outro, porque o espaço interno conta.
+- **Quem recebe:** os dispositivos do mesmo Nº com a imagem do dispositivo **vazia**, ou que ainda usam a imagem anterior da origem (quem seguia a imagem da linha acompanha a troca).
+- **Quem não recebe:** dispositivos com uma imagem própria, diferente, e dispositivos de outro Nº.
+- **Na criação**, um dispositivo novo sem imagem do dispositivo **herda** a imagem que já exista no mesmo Nº. A importação faz o mesmo.
+- **Limpar** a imagem de um dispositivo não dispara nada.
+- **Dispositivos que já existiam** sem imagem só recebem a imagem quando alguém enviar ou trocar a imagem do dispositivo de um deles. Não há preenchimento retroativo.
+- A gravação é feita em transações de até 100 dispositivos, que conferem cada um na hora de gravar: uma imagem gravada por outra pessoa no meio tempo nunca é sobrescrita.
+- Cada dispositivo alterado recebe um registro de auditoria, e um aviso informa quantos receberam a imagem.
+- **Implementação:** a regra pura fica em `calcularPropagacaoImagens()` (`src/domain/entities/dispositivo.ts`, com testes); a leitura e a gravação da linha, em `src/data/repositories/FirestoreImagensLinha.ts`; a orquestração, em `propagarImagensPorNumero()` (`src/context/ReToolContext.tsx`).
 
 ### Detalhes (`/dispositivos/:id`)
 
-- Dados da peça e do dispositivo, imagens e PDFs.
-- Resumo: número de reutilizações e *hard saving* total.
-- **Histórico de reutilizações** do dispositivo, em tabela com linha expansível.
+- **"Dados do dispositivo"**: campos do cadastro, imagens e PDFs (**"Anexos"**). Campo vazio aparece como "—".
+- **"Resumo"**: número de reutilizações, *Hard Saving* total, primeira e última reutilização e data de cadastro.
+- **"Reutilizações"**: histórico do dispositivo, em tabela com linha expansível.
 - Ações por cargo:
-  - **editar** — Administração e Projetista;
-  - **nova reutilização** (registro direto) — Administração e Projetista;
-  - **solicitar reutilização** — Engenharia;
-  - **excluir reutilização** — Administração.
+  - **"Editar"** — Administração e Projetista;
+  - **"Nova reutilização"** (registro direto) — Administração e Projetista;
+  - **"Solicitar reutilização"** — Engenharia. Fica no mesmo lugar de "Nova reutilização";
+  - excluir reutilização — Administração.
 
 ### Exclusão
 
-Somente a Administração exclui dispositivos. A exclusão apaga também a pasta de arquivos do dispositivo no Storage. "Desativar" apenas marca `ativo: false`.
+Somente a Administração exclui dispositivos. A exclusão apaga do Storage os arquivos do dispositivo, **exceto as imagens que outros dispositivos ainda usam** (a propagação grava o mesmo link em vários dispositivos). Se a checagem falhar, o arquivo é mantido. "Desativar" apenas marca `ativo: false`.
 
 ## Classificações (`/categorias`)
 
-Tela *Gestão de Classificações*, acessível à Administração e ao Projetista. Mantém três cadastros usados nos dispositivos:
+Tela **Classificações** (item **"Classificações"** do menu, atalho `C`), acessível à Administração e ao Projetista. Mantém três cadastros usados nos dispositivos:
 
-| Cadastro | Coleção | Exemplo da tela |
+| Cadastro | Coleção | Exemplo |
 | --- | --- | --- |
-| Categorias | `categorias` | Ferramentas de Corte, EPIs, Gabaritos |
+| Categorias | `categorias` | Ferramentas de corte, EPIs, gabaritos |
 | Famílias de produto | `familias` | Grupo de manufatura |
 | Produtos | `produtos` | Nome comercial ou modelo |
 
@@ -83,7 +95,7 @@ Tela *Gestão de Classificações*, acessível à Administração e ao Projetist
 
 ## Importação em lote
 
-Aberta pelo botão **Importar** da lista de dispositivos. Aceita `.csv` ou `.xlsx`; há uma planilha de exemplo em `retool/docs/RETOOL import test.xlsx`.
+Aberta por **"Importar"** na lista de dispositivos. Aceita `.csv` ou `.xlsx`; há uma planilha de exemplo em `retool/docs/RETOOL import test.xlsx`.
 
 Colunas reconhecidas (qualquer um dos nomes):
 
@@ -100,11 +112,11 @@ Colunas reconhecidas (qualquer um dos nomes):
 
 Regras:
 
-- Linhas sem código e sem nome são ignoradas.
+- A identidade de um dispositivo é a combinação **Código + Nº dispositivo**, comparada sem diferenciar maiúsculas, espaços e caracteres invisíveis. A mesma combinação **atualiza** o registro existente; uma combinação nova **cria** outro. Registros que já estão iguais não são regravados.
 - Categorias, famílias e produtos inexistentes são criados sem duplicar nomes. A comparação ignora maiúsculas e espaços nas pontas.
-- Um dispositivo com o **mesmo código** (comparação exata) é **atualizado**. Se a linha não tem código, vale o **mesmo nome**. Caso contrário, é criado um novo.
-- A importação gera um registro de auditoria do tipo *Importação* com totais de sucesso e erro.
-- Implementação: `ImportModal`, `ImportarLoteUseCase` e `FirestoreDispositivosRepository.importarLote`.
+- Dispositivos **novos** sem imagem do dispositivo herdam a imagem do mesmo Nº dispositivo, como no cadastro manual.
+- A importação gera um registro de auditoria do tipo *Importação* com os totais.
+- Detalhes técnicos: `retool/docs/IMPORTACAO_DISPOSITIVOS.md`.
 
 ## Reutilizações (`/reutilizacoes`)
 
@@ -112,8 +124,7 @@ Fluxo de reutilização de dispositivos entre a **Engenharia** (quem solicita) e
 
 ```mermaid
 stateDiagram-v2
-  [*] --> EmAnaliseEngenharia: Engenharia cria a solicitação
-  EmAnaliseEngenharia --> EmAnaliseProjetista: Engenharia envia (1º filtro)
+  [*] --> EmAnaliseProjetista: Engenharia envia a solicitação (1º filtro)
   EmAnaliseProjetista --> Aprovada: Projetista aprova
   EmAnaliseProjetista --> NaoAprovada: Projetista não aprova (motivo)
   NaoAprovada --> AguardandoNovoFiltro: Engenharia solicita dispositivo novo
@@ -121,7 +132,6 @@ stateDiagram-v2
   AguardandoNovoFiltro --> LiberadoFabricacao: Projetista libera fabricação
   Aprovada --> [*]
   LiberadoFabricacao --> [*]
-  EmAnaliseEngenharia: Em análise (Engenharia)
   EmAnaliseProjetista: Em análise (Projetista)
   Aprovada: Reutilização aprovada
   NaoAprovada: Reutilização não aprovada
@@ -129,25 +139,39 @@ stateDiagram-v2
   LiberadoFabricacao: Liberado para fabricação (novo dispositivo)
 ```
 
+A solicitação da Engenharia **vai direto para a Fila do Projetista** ao ser enviada, e o Projetista e a Administração são notificados na hora. Não existe mais o passo de envio separado.
+
 | Transição | Quem executa |
 | --- | --- |
-| Em análise (Engenharia) → Em análise (Projetista) | Engenharia, Administração |
+| Criação → Em análise (Projetista) | Engenharia |
 | Em análise (Projetista) → Aprovada / Não aprovada | Projetista, Administração |
 | Não aprovada → Aguardando novo filtro | Engenharia, Administração |
 | Aguardando novo filtro → Em análise (Projetista) / Liberado para fabricação | Projetista, Administração |
+| Em análise (Engenharia) → Em análise (Projetista) | Engenharia, Administração. Só para rascunhos antigos, criados antes da versão 2.9.0 (botão **"Solicitar análise"**) |
 
-- **Abas:**
-  - **Fila do Projetista** (Projetista e Administração) — em análise pelo Projetista e aguardando novo filtro;
-  - **Fila da Engenharia** (Engenharia e Administração) — rascunhos em análise pela Engenharia e retornos aprovados ou não aprovados;
-  - **Histórico Geral** (todos os cargos) — tabela com filtros por texto, status e dispositivo, linhas expansíveis e ações em massa para a Administração.
+### Hard Saving
+
+- A Engenharia **não informa** o Hard Saving: a solicitação nasce com 0.
+- Projetista e Administração definem o valor pelo botão **"Hard Saving"** nos cartões da Fila do Projetista ou por **"Editar Hard Saving"** na linha expandida do Histórico geral.
+- O campo aceita o formato brasileiro ("1.500,50", "1500,50", "1.500" = mil e quinhentos) e o ponto decimal ("1500.50"). Valores negativos ou inválidos são recusados.
+- As regras do Firestore deixam o Projetista alterar **só** o `hardSaving` (número ≥ 0) fora das transições do fluxo. Cada alteração é auditada com o valor anterior e o novo ("Definiu Hard Saving").
+
+### Abas
+
+- **Fila do Projetista** (Projetista e Administração): em análise pelo Projetista e aguardando novo filtro.
+- **Fila da Engenharia** (Engenharia e Administração): retornos aprovados ou não aprovados e eventuais rascunhos antigos.
+- **Histórico geral** (todos os cargos): tabela com filtros por texto, status e dispositivo, linhas expansíveis e ações em massa para a Administração.
+
+Outras regras:
+
 - Administração e Projetista também registram reutilizações diretamente, já como histórico, pela tela do dispositivo.
 - Registros antigos com status `pendente`, `aprovado`, `rejeitado` ou `Em andamento - OS` são convertidos na leitura para os estados atuais.
 - Cada transição notifica a fila seguinte ou o solicitante (ver [Notificações](Notificações)) e é auditada.
-- O botão **"Como funciona o fluxo"** abre um modal com etapas, estados e permissões.
+- **"Como funciona o fluxo"** abre um modal com etapas, estados e permissões.
 
 ## Atalhos de teclado
 
-Globais (`src/hooks/useHotkeys.tsx`), ignorados enquanto se digita em um campo:
+Globais (`src/hooks/useHotkeys.tsx`), ignorados enquanto se digita em um campo. A lista também fica em **"Atalhos de teclado"**, recolhida no rodapé da barra lateral.
 
 | Tecla | Ação |
 | --- | --- |
@@ -159,6 +183,6 @@ Globais (`src/hooks/useHotkeys.tsx`), ignorados enquanto se digita em um campo:
 | `/` | Foco na busca da Home |
 | `Esc` | Fecha o modal aberto (tratado pelos próprios modais) |
 
-> **Limitação conhecida:** a tecla `N` aparece na interface ("Atalho: N" e no quadro de atalhos da barra lateral), mas nenhuma tela registra a ação de novo registro no `useHotkeys`, então ela **não faz nada** hoje. O cadastro é aberto pelo botão **+**.
+> **Limitação conhecida:** o `useHotkeys` tem um caso para a tecla `N` (novo registro), mas nenhuma tela registra essa ação, então ela **não faz nada**. Desde a versão 2.10.1 a interface não a anuncia mais. O cadastro é aberto por **"Novo dispositivo"**.
 
 Nas listas navegáveis (`FocusableList`): setas e `Home`/`End` movem o foco, `Enter` abre o item, `E` edita e `D` exclui, quando o cargo permite.

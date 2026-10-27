@@ -24,10 +24,9 @@ Como estender o ReTool seguindo o padrão já existente. A visão geral das cama
 | Lógica de tela com estado | `src/presentation/hooks/use*Controller.ts` | Ex.: `useDispositivosController`, `useHistoricoAuditoriaController` |
 | Nova entidade ou regra pura | `src/domain/entities/` | Sem dependência do Firebase; é onde os testes são mais baratos |
 | Acesso ao Firestore | `src/data/repositories/Firestore*Repository.ts`, com o contrato em `src/domain/repositories/` | |
-| Serviço externo (Storage, Functions) | `src/data/services/` | |
+| Serviço externo (Storage, Auth) | `src/data/services/` | |
 | Fluxo com várias etapas (gravar + notificar + auditar) | `src/application/usecases/` | Receba os repositórios pelo construtor (ver os casos de uso de acesso) |
 | Expor a operação para as telas | `AuthContext` (contas e acesso) ou `ReToolContext` (dados industriais) | Cheque a permissão na função do contexto |
-| Operação que exige Admin SDK | `retool/functions/src/index.ts` | Veja abaixo |
 
 ## Nova operação de dados
 
@@ -51,7 +50,6 @@ Para uma nova permissão de cargo:
 Um novo cargo exige ainda:
 
 - ajustar `UserRole` e `perfisOperacionais()` nas regras (Firestore e Storage);
-- ajustar `PERFIS_OPERACIONAIS` na Cloud Function;
 - ajustar `TRANSICOES_REUTILIZACAO`.
 
 ## Auditoria
@@ -93,26 +91,22 @@ Para um **novo filtro** no Histórico de Ações:
 
 ## Cloud Functions
 
-1. Crie a função em `retool/functions/src/index.ts` com `onCall`. A região vem de `setGlobalOptions`.
-2. **Refaça a autorização no servidor** lendo `users/{request.auth.uid}`. O Admin SDK ignora as regras.
-3. Registre a auditoria com o Admin SDK, seguindo os mesmos campos (`categoria`, `resultado`, `dataHoraServidor`).
-4. No cliente, crie o método em `src/data/services/` (`httpsCallable(functions, 'nome')`) e exponha pelo contexto.
-5. Teste nos emuladores em `src/tests/funcoes/` (`npm run test:funcoes`).
-6. O deploy exige o plano Blaze.
+O projeto não usa Cloud Functions, para ficar no plano gratuito do Firebase. Uma operação que precise do Admin SDK exigiria o plano Blaze; prefira resolvê-la com o SDK do navegador e as regras.
 
 ## Testes e build
 
 Antes de abrir um PR:
 
 ```bash
+npm run typecheck
+npm run lint
 npm test
 npm run test:rules
-npm run test:funcoes
-npx tsc --noEmit -p .
+npm run test:e2e
 npm run build
 ```
 
-Os dois comandos de emulador pedem Java; os detalhes estão em [Testes](Testes).
+São os mesmos passos do CI (ver [Testes → CI](Testes#ci-github-actions)). Os comandos de emulador pedem Java; o E2E também pede o navegador do Playwright.
 
 ## Scripts auxiliares
 

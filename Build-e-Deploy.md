@@ -42,17 +42,18 @@ Também é possível escolher a conta em um comando só, com `--account seu-emai
 | --- | --- | --- |
 | Regras do Firestore | `npx firebase-tools deploy --only firestore:rules --project fallback` | Obrigatório: sem as regras novas, o banco fica sem as proteções descritas em [Segurança](Segurança) |
 | Índices | `npx firebase-tools deploy --only firestore:indexes --project fallback` | Levam alguns minutos para ficar prontos (Console → Firestore → Índices) |
-| Regras do Storage | `npx firebase-tools deploy --only storage --project fallback` | |
-| Cloud Functions | `npx firebase-tools deploy --only functions --project fallback` | Exige o plano **Blaze**; o `predeploy` compila `functions/` |
+| Regras do Storage | `npx firebase-tools deploy --only storage --project default` | Só no projeto principal: o **fallback** está no plano Spark, sem Cloud Storage |
 | Hosting | `npx firebase-tools deploy --only hosting` | Publica o `dist/` do último build |
 
 Tudo o que é do banco, de uma vez:
 
 ```bash
-npx firebase-tools deploy --only firestore:rules,firestore:indexes,storage,functions --project fallback
+npx firebase-tools deploy --only firestore:rules,firestore:indexes --project fallback
 ```
 
-Troque `fallback` por `default` se o `.env` apontar para o projeto principal. Sem o plano Blaze, remova `functions` da lista: só a geração de nova senha temporária fica indisponível.
+Troque `fallback` por `default` se o `.env` apontar para o projeto principal, e acrescente `storage` à lista.
+
+> **App e regras juntos.** A partir da versão 2.9.0, o app depende das regras novas do Firestore: a Engenharia cria solicitações já em "Em análise (Projetista)", e o Projetista grava o Hard Saving. Publique as regras e o Hosting no mesmo deploy. Com só o app novo, essas duas ações são recusadas; com só as regras novas, o app antigo não cria solicitações.
 
 > O script `npm run deploy` roda `npm run build` e `npx firebase-tools deploy` **sem `--project`**, isto é, publica tudo no `default`. Só use esse script se o app também usar o `default`.
 

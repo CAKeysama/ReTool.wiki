@@ -21,8 +21,8 @@ Toda ação relevante gera um registro **imutável** na coleção `audit_logs`. 
 | Categoria | Ações (`acao`) | Origem |
 | --- | --- | --- |
 | Autenticação | `login` (inclusive acesso recusado), `logout`, `cadastro`, `troca_senha` | `AuthContext`, casos de uso |
-| Usuários e cargos | `aprovacao_usuario`, `rejeicao_usuario`, `criacao_usuario`, `redefinicao_senha`, `alteracao_perfil`, `bloqueio_usuario`, `desbloqueio_usuario`, `solicitacao_cargo`, `aprovacao_cargo`, `rejeicao_cargo` | `AuthContext`, casos de uso, Cloud Function |
-| Alteração de dados | `criacao`, `edicao`, `exclusao`, `importacao` | `ReToolContext` (dispositivos, classificações, reutilizações, importação e propagação de imagens) e `AuthContext` (exclusão de usuário) |
+| Usuários e cargos | `aprovacao_usuario`, `rejeicao_usuario`, `criacao_usuario`, `redefinicao_senha`, `alteracao_perfil`, `bloqueio_usuario`, `desbloqueio_usuario`, `solicitacao_cargo`, `aprovacao_cargo`, `rejeicao_cargo` | `AuthContext` e casos de uso |
+| Alteração de dados | `criacao`, `edicao`, `exclusao`, `importacao` | `ReToolContext` (dispositivos, classificações, reutilizações, Hard Saving, importação e propagação da imagem do dispositivo) e `AuthContext` (exclusão de usuário) |
 | Fluxo de reutilização | `transicao`, `aprovacao`, `rejeicao` | `ReToolContext` (`transicionarReutilizacao`) |
 
 Tipos de recurso (`tipoEntidade`): `dispositivo`, `categoria`, `tipo`, `familia`, `produto`, `reutilizacao`, `usuario`, `solicitacao_cargo`, `sessao`.

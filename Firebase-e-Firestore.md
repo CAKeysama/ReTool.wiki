@@ -7,7 +7,6 @@
 | Authentication (e-mail e senha) | Login, cadastro e criação de contas | Console |
 | Cloud Firestore | Todos os dados | `firestore.rules`, `firestore.indexes.json` |
 | Cloud Storage | Imagens e PDFs dos dispositivos | `storage.rules` |
-| Cloud Functions (2ª geração, Node.js 22) | `redefinirSenhaTemporaria` | `retool/functions/` |
 | Hosting | Publicação do build (`dist/`), com todas as rotas reescritas para `index.html` | `firebase.json` |
 
 A inicialização do SDK fica em `src/data/datasources/firebase.ts`. `src/config/firebase.ts` é apenas uma reexportação mantida por compatibilidade. A escolha do projeto depende do `.env`:
@@ -18,7 +17,9 @@ A inicialização do SDK fica em `src/data/datasources/firebase.ts`. `src/config
 
 Os aliases de projeto (`default` e `fallback`) estão em [Configuração do Ambiente](Configuração-do-Ambiente#projetos-firebase).
 
-O mesmo arquivo cria uma **instância secundária** do Firebase App (`getSecondaryAuthApp()`), usada só para a Administração criar contas sem perder a própria sessão, e o cliente de Functions na região `southamerica-east1`.
+O mesmo arquivo cria uma **instância secundária** do Firebase App (`getSecondaryAuthApp()`), usada só para a Administração criar contas sem perder a própria sessão.
+
+O projeto **não usa Cloud Functions** desde 11/10/2026: a redefinição de senha é feita pelo e-mail do próprio Firebase Authentication (ver [Fluxos de Acesso](Fluxos-de-Acesso#5-redefinição-de-senha)), e o projeto fica no plano gratuito.
 
 ## Coleções
 
@@ -57,7 +58,7 @@ O mesmo arquivo cria uma **instância secundária** do Firebase App (`getSeconda
 | `audit_logs` | Administração | Qualquer autenticado, em nome próprio, com carimbo do servidor | Ninguém | Ninguém |
 | `notifications` | O destinatário | Validada por tipo (ver [Notificações](Notificações#regras-de-acesso)) | O destinatário (`lida`/`resolvida`) | Ninguém |
 | `dispositivos`, `categorias`, `tipos`, `familias`, `produtos` | Contas operacionais | Administração e Projetista | Administração e Projetista | Administração |
-| `reutilizacoes` | Contas operacionais | Sempre em nome próprio (`solicitanteId`): Engenharia só como "Em análise (Engenharia)"; Administração e Projetista em qualquer status | Conforme a máquina de estados de cada cargo; Administração, qualquer | Administração |
+| `reutilizacoes` | Contas operacionais | Sempre em nome próprio (`solicitanteId`): Engenharia só como "Em análise (Projetista)"; Administração e Projetista em qualquer status | Conforme a máquina de estados de cada cargo; o Projetista também altera **só** o `hardSaving` (número ≥ 0) fora das transições; Administração, qualquer | Administração |
 
 Os testes das regras estão em `src/tests/rules/firestore.rules.test.ts` (ver [Testes](Testes)).
 
@@ -69,23 +70,13 @@ Os testes das regras estão em `src/tests/rules/firestore.rules.test.ts` (ver [T
   - envio para Administração e Projetista, até 25 MB, e somente `image/jpeg`, `image/png`, `image/webp` ou `application/pdf`;
   - exclusão para a Administração.
 - **Validação na interface** (`src/utils/fileValidators.ts`): imagens até 10 MB e PDFs até 25 MB.
-- Ao excluir um dispositivo, a pasta dele é apagada (`FirebaseStorageService.deleteFolder`).
+- Ao excluir um dispositivo, os arquivos dele são apagados, **exceto as imagens que outros dispositivos ainda usam** (a propagação grava o mesmo link em vários dispositivos). A checagem fica em `src/data/services/arquivosEmUso.ts`.
+- O projeto de **fallback** (`retool2-ef7be`) está no plano **Spark**, que não tem Cloud Storage: lá, o envio de imagens e PDFs não funciona. Os testes que dependem do Storage são pulados nesse caso (ver [Testes → Banco fallback](Testes#banco-fallback-sem-cloud-storage)).
 
 ## Índices
 
 Os índices compostos do projeto servem apenas à tela de Histórico de Ações. A página principal sobre eles é [Logs e Auditoria → Índices do Firestore](Logs-e-Auditoria#índices-do-firestore).
 
-## Cloud Functions
-
-| Função | Tipo | Região | O que faz |
-| --- | --- | --- | --- |
-| `redefinirSenhaTemporaria` | *Callable* (`onCall`) | `southamerica-east1` | Gera uma nova senha temporária para outra conta (ver [Fluxos de Acesso](Fluxos-de-Acesso#5-nova-senha-temporária-para-uma-conta-existente)) |
-
-- Código em `retool/functions/src/`, em TypeScript, compilado para `functions/lib/` (`npm --prefix functions run build`).
-- Limite de 5 instâncias (`maxInstances`).
-- O deploy exige o plano **Blaze** do projeto.
-- O cliente chama a função por `FirebaseContasService` (`src/data/services/`).
-
 ## Emuladores
 
-Configurados em `firebase.json`: Auth na porta 9099, Firestore na 8181, Functions na 5001, Storage na 9199, com `singleProjectMode` e sem a interface web. Como usar: [Configuração do Ambiente](Configuração-do-Ambiente#contra-os-emuladores-sem-tocar-em-dados-reais) e [Testes](Testes).
+Configurados em `firebase.json`: Auth na porta 9099, Firestore na 8181, Storage na 9199, com `singleProjectMode` e sem a interface web. Como usar: [Configuração do Ambiente](Configuração-do-Ambiente#contra-os-emuladores-sem-tocar-em-dados-reais) e [Testes](Testes).

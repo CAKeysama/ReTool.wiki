@@ -8,7 +8,7 @@ O ReTool é uma **aplicação de página única (SPA)** em React que roda no nav
 - **Cloud Firestore** — todos os dados (usuários, dispositivos, reutilizações, notificações, auditoria).
 - **Cloud Storage** — imagens e PDFs dos dispositivos.
 - **Regras de segurança** (`firestore.rules` e `storage.rules`) — fazem o papel de *backend* de autorização: cada leitura e escrita é validada no servidor contra o perfil gravado em `users`.
-- **Cloud Functions** — uma única função, `redefinirSenhaTemporaria`, para a operação que o SDK do navegador não permite: alterar a senha de outra pessoa.
+- **Sem Cloud Functions** — a redefinição de senha usa o e-mail do próprio Firebase Authentication, e o projeto fica no plano gratuito.
 
 ```mermaid
 flowchart LR
@@ -21,16 +21,13 @@ flowchart LR
   REPO -->|SDK web| AUTH[Firebase Authentication]
   REPO -->|SDK web| FS[(Cloud Firestore)]
   REPO -->|SDK web| ST[(Cloud Storage)]
-  REPO -->|httpsCallable| FN[Cloud Function redefinirSenhaTemporaria]
-  FN -->|Admin SDK| AUTH
-  FN -->|Admin SDK| FS
   RULES[[firestore.rules e storage.rules]] -. validam cada requisição .- FS
   RULES -. validam cada requisição .- ST
 ```
 
 ## Tecnologias
 
-Versões conforme `retool/package.json` e `retool/functions/package.json`.
+Versões conforme `retool/package.json`.
 
 | Tecnologia | Versão | Uso |
 | --- | --- | --- |
@@ -46,7 +43,7 @@ Versões conforme `retool/package.json` e `retool/functions/package.json`.
 | @firebase/rules-unit-testing | ^5.0 | Testes das regras no emulador |
 | firebase-tools | ^15.32 | Emuladores e deploy (`npx firebase-tools`) |
 | ESLint | ^9 | Lint (configurado apenas para `.js`/`.jsx`) |
-| Cloud Functions: firebase-functions / firebase-admin | ^7.4 / ^14.5 | Função administrativa (Node.js 22) |
+| Playwright | ^1.56 | Testes de navegador (E2E) |
 
 A estilização usa **CSS puro** (`src/index.css`) com variáveis no `:root` (paleta vermelho/cinza da Baldan) e estilos *inline*; não há framework de CSS.
 
@@ -64,7 +61,7 @@ ReTool/
     │   ├── data/
     │   │   ├── datasources/     # firebase.ts: inicialização do SDK (e emuladores)
     │   │   ├── repositories/    # Firestore*Repository (acesso ao Firestore)
-    │   │   └── services/        # FirebaseStorageService, FirebaseContasService (Cloud Function)
+    │   │   └── services/        # FirebaseStorageService, FirebaseContasService (e-mail de redefinição de senha)
     │   ├── application/usecases # ImportarLote e os fluxos de acesso (cadastro, cargo, senha)
     │   ├── context/             # AuthContext e ReToolContext (estado global)
     │   ├── presentation/hooks/  # controladores de tela (dispositivos, categorias, histórico)
@@ -72,11 +69,11 @@ ReTool/
     │   ├── components/          # componentes compartilhados; components/admin/ = painéis da Administração
     │   ├── hooks/               # usePermissions, useHotkeys, useKeyboardNavigation, useBulkProgress
     │   ├── utils/               # fileValidators
-    │   └── tests/               # testes (Jest), mocks, regras e funções
-    ├── functions/               # Cloud Functions (TypeScript, Node.js 22)
+    │   └── tests/               # testes (Jest), mocks e regras
+    ├── e2e/                     # testes de navegador (Playwright)
     ├── scripts/                 # emuladores, semeadura e scripts auxiliares
     ├── docs/                    # documentação resumida e imagens
-    ├── firebase.json            # Firestore, Functions, Hosting, Storage e emuladores
+    ├── firebase.json            # Firestore, Hosting, Storage e emuladores
     ├── .firebaserc              # aliases de projeto: default e fallback
     ├── firestore.rules
     ├── firestore.indexes.json
