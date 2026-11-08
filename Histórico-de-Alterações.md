@@ -22,5 +22,6 @@ Marcos relevantes, com base no histórico do Git. Datas no formato dia/mês/ano 
 | 11/10 | **"Esqueci minha senha"** por e-mail no lugar da Cloud Function (projeto no plano gratuito) e **CI no GitHub Actions** (qualidade, regras e E2E com Playwright) |
 | 20/10 | **Versão visível** em todas as telas (2.7.1). Filtros de Família e Produto. Regras do Storage corrigidas, exclusão que preserva imagens em uso e propagação em transações (2.8.0) |
 | 27/10 | Solicitação da Engenharia **direto ao 1º filtro** (2.9.0). **Imagem do dispositivo compartilhada pelo Nº dispositivo** e imagem da peça um a um; **Hard Saving** definido por Projetista e Administração (2.10.0). Revisão de textos e consistência no padrão Apple; CI detecta o banco fallback (2.10.1) |
+| 08/11 | Filtros de **Código da peça** e **Descrição da peça** na lista de dispositivos; Hard Saving exigido zero na solicitação da Engenharia (garantido também pelas regras); contagem da Home com o critério da linha de imagens (2.11.0) |
 
 Detalhes de cada mudança: `git log` no repositório.

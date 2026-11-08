@@ -9,11 +9,11 @@ Há três suítes. Os comandos rodam dentro de `retool/`.
 | `npm run test:rules` | `firestore.rules`, `storage.rules` e as consultas do Histórico de Ações nos **emuladores** (Jest) | Java 11+ |
 | `npm run test:e2e` | Fluxos no navegador contra o app e os emuladores (Playwright, Chromium) | Java 11+ e o navegador do Playwright |
 
-Números em outubro de 2026 (versão 2.10.1):
+Números em novembro de 2026 (versão 2.11.0):
 
-- `npm test`: 30 suítes e 304 testes;
-- `npm run test:rules`: 3 suítes e 203 testes (2 suítes e 181 testes no [modo sem Storage](#banco-fallback-sem-cloud-storage));
-- `npm run test:e2e`: 11 testes (10 no modo sem Storage).
+- `npm test`: 30 suítes e 306 testes;
+- `npm run test:rules`: 3 suítes e 204 testes (2 suítes e 182 testes no [modo sem Storage](#banco-fallback-sem-cloud-storage));
+- `npm run test:e2e`: 13 testes (12 no modo sem Storage).
 
 ## `npm test` — unidade e integração
 
@@ -44,7 +44,8 @@ Os dois comandos usam `scripts/emuladores.mjs`, que:
 | `src/tests/rules/storage.rules.test.ts` | Envio, leitura e exclusão de imagens e PDFs por cargo |
 | `src/tests/rules/historicoAuditoria.consultas.test.ts` | **As 112 combinações de filtros** do Histórico de Ações: resultado, ordem, paginação e total |
 | `e2e/acesso.spec.ts` | Login, autocadastro e aprovação, senha temporária, bloqueio, "Esqueci minha senha", histórico de ações |
-| `e2e/dispositivos.spec.ts` | Cadastro e busca de dispositivo, importação de planilha |
+| `e2e/dispositivos.spec.ts` | Cadastro e busca de dispositivo, importação de planilha, filtros de Código e Descrição da peça |
+| `e2e/reutilizacoes.spec.ts` | A Engenharia vê a coluna Hard Saving no Histórico geral |
 | `e2e/imagens.spec.ts` | Upload real de imagens e propagação da imagem do dispositivo pelo Nº dispositivo |
 
 Para rodar o E2E pela primeira vez numa máquina, instale o navegador: `npx playwright install chromium`.

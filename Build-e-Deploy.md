@@ -53,7 +53,7 @@ npx firebase-tools deploy --only firestore:rules,firestore:indexes --project fal
 
 Troque `fallback` por `default` se o `.env` apontar para o projeto principal, e acrescente `storage` à lista.
 
-> **App e regras juntos.** A partir da versão 2.9.0, o app depende das regras novas do Firestore: a Engenharia cria solicitações já em "Em análise (Projetista)", e o Projetista grava o Hard Saving. Publique as regras e o Hosting no mesmo deploy. Com só o app novo, essas duas ações são recusadas; com só as regras novas, o app antigo não cria solicitações.
+> **App e regras juntos.** A partir da versão 2.9.0, o app depende das regras novas do Firestore: a Engenharia cria solicitações já em "Em análise (Projetista)", e o Projetista grava o Hard Saving. Publique as regras e o Hosting no mesmo deploy. Com só o app novo, essas duas ações são recusadas; com só as regras novas, o app antigo não cria solicitações. A versão 2.11.0 muda as regras de novo: a solicitação da Engenharia só é aceita com Hard Saving 0 (o app já envia 0).
 
 > O script `npm run deploy` roda `npm run build` e `npx firebase-tools deploy` **sem `--project`**, isto é, publica tudo no `default`. Só use esse script se o app também usar o `default`.
 

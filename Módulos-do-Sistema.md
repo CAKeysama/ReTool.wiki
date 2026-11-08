@@ -8,7 +8,7 @@ Os nomes entre aspas e em negrito são os textos exatos da interface.
 
 - Busca rápida com sugestões enquanto se digita. `Enter` abre o dispositivo selecionado ou a lista filtrada (`/dispositivos?q=...`).
 - **"Novo dispositivo"**, para quem pode cadastrar.
-- Cartões com o total de Nº dispositivo únicos (`D`), de reutilizações (`U`) e, para quem cadastra ou edita, de categorias (`C`).
+- Cartões com o total de Nº dispositivo únicos (`D`, mesmo critério da linha de imagens: caixa, espaços e caracteres invisíveis não diferenciam; inclui desativados), de reutilizações (`U`) e, para quem cadastra ou edita, de categorias (`C`).
 - Botão flutuante de reporte de bugs, que abre o formulário no Google Forms. Ver [Guia do Desenvolvedor → Scripts](Guia-do-Desenvolvedor#scripts-auxiliares).
 - **"Sobre o projeto"** abre a tela **Sobre** (`/sobre`): objetivo, equipe, orientador, instituição e empresa parceira.
 
@@ -17,9 +17,11 @@ Os nomes entre aspas e em negrito são os textos exatos da interface.
 ### Lista
 
 - **Busca** por nome, código, descrição, família, produto, categoria e palavras-chave. Ignora acentos e maiúsculas e trata vírgula como ponto.
+- Todos os filtros se combinam (E) e ficam na URL. Com texto, Família, Produto, Código ou Descrição, a busca roda no catálogo compacto, sem índice novo no Firestore.
 - **Filtros:**
   - **Categoria**, pelo campo `categoriaId`;
   - **Família** e **Produto**;
+  - **Código da peça** e **Descrição da peça**: trecho só naquele campo (sem acento e sem caixa; na descrição, espaços repetidos contam como um). Desde a 2.11.0;
   - **Processo industrial** (Shotblaster, Coping, Sawing, Drilling). Não é um campo próprio: busca o termo em nome, descrição e palavras-chave.
 - **Paginação:** 10, 25, 50 ou 100 itens por página.
 - **"Importar"** planilha: quem pode cadastrar.
@@ -155,6 +157,8 @@ A solicitação da Engenharia **vai direto para a Fila do Projetista** ao ser en
 - Projetista e Administração definem o valor pelo botão **"Hard Saving"** nos cartões da Fila do Projetista ou por **"Editar Hard Saving"** na linha expandida do Histórico geral.
 - O campo aceita o formato brasileiro ("1.500,50", "1500,50", "1.500" = mil e quinhentos) e o ponto decimal ("1500.50"). Valores negativos ou inválidos são recusados.
 - As regras do Firestore deixam o Projetista alterar **só** o `hardSaving` (número ≥ 0) fora das transições do fluxo. Cada alteração é auditada com o valor anterior e o novo ("Definiu Hard Saving").
+- Na criação pela Engenharia, as regras exigem `hardSaving` zero ou ausente (2.11.0).
+- A Engenharia de Processo (o "Processista") **vê** o Hard Saving na página do dispositivo e nas Reutilizações, mas não o informa ao solicitar: as regras do Firestore só aceitam 0 (ou o campo ausente) na criação pela Engenharia.
 
 ### Abas
 
